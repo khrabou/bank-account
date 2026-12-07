@@ -1,0 +1,281 @@
+SLIDE 1 — Kafka en mouvement : une donnée, plusieurs applications, un SI plus connecté
+
+Bonjour à tous.
+
+Aujourd’hui, nous allons vous présenter Kafka et surtout nous intéresser à son utilité dans notre système d’information.
+
+L’idée derrière cette présentation est assez simple : nos applications ont besoin d’échanger des informations, parfois avec plusieurs autres applications, et ces échanges peuvent rapidement créer des dépendances entre les systèmes.
+
+Nous allons voir comment Kafka permet de faciliter ces échanges en introduisant une approche événementielle, qui permet de découpler les applications et de diffuser une même information à plusieurs consommateurs.
+
+Nous partirons d’abord de nos modes de communication actuels, puis nous verrons le fonctionnement de Kafka, avant de présenter le POC que nous avons réalisé autour de la signature électronique.
+
+SLIDE 2 — Au programme
+
+Voici le déroulement de notre présentation.
+
+Nous commencerons par faire un constat sur les échanges directs entre applications et les problématiques qu’ils peuvent engendrer.
+
+Ensuite, nous présenterons Kafka comme une autre manière de faire circuler les événements, puis nous expliquerons ses principaux concepts et son fonctionnement.
+
+Nous passerons ensuite à la partie pratique avec notre POC autour de la signature électronique, son architecture technique et une démonstration dans AKHQ.
+
+Enfin, nous aborderons les aspects liés à l’exploitation, aux coûts d’infrastructure et quelques cas d’usage métier qui pourraient être intéressants pour notre système d’information.
+
+SLIDE 3 — Quand les applications échangent en direct
+
+Pour commencer, prenons un exemple classique d’architecture.
+
+Nous avons une application A qui doit communiquer avec plusieurs autres applications : B, C et D.
+
+Généralement, ces échanges se font à travers des appels directs, par exemple des API REST.
+
+Dans ce modèle, lorsqu’une application a besoin d’une information ou souhaite déclencher un traitement chez une autre application, elle doit la solliciter directement.
+
+Cela crée des dépendances entre les systèmes.
+
+Le premier problème concerne la disponibilité : si l’application appelée est indisponible, l’appel peut échouer.
+
+Le deuxième concerne les temps de réponse : si plusieurs applications s’enchaînent dans un même parcours, le temps de réponse global peut augmenter.
+
+Et enfin, lorsque le nombre d’applications et d’interactions augmente, les dépendances deviennent plus difficiles à maintenir et à faire évoluer.
+
+C’est précisément sur ces problématiques que Kafka propose une autre approche.
+
+SLIDE 4 — Kafka : une autre façon de faire circuler les événements
+
+Kafka propose de changer cette logique de communication.
+
+Au lieu que l’application A appelle directement B, C et D, elle publie un événement dans Kafka.
+
+Kafka joue alors le rôle de plateforme intermédiaire.
+
+Les applications intéressées par cet événement peuvent ensuite venir le consommer indépendamment.
+
+Prenons un exemple : lorsqu’une signature électronique est terminée, une application publie un événement indiquant que la signature a été finalisée.
+
+Plusieurs applications peuvent exploiter cette information : une application métier, un service de notification ou encore un système de reporting.
+
+Le producteur n’a donc pas besoin de connaître les applications consommatrices ni de savoir quand elles vont traiter l’événement.
+
+On passe ainsi d’une communication directe entre applications à une communication basée sur des événements.
+
+SLIDE 5 — Les bases de Kafka
+
+Pour comprendre Kafka, il faut connaître quelques notions fondamentales.
+
+La première est le producteur, ou Producer. C’est l’application qui publie un événement dans Kafka.
+
+Ensuite, nous avons le Topic. C’est un flux logique dans lequel les événements sont enregistrés.
+
+Un topic peut être découpé en plusieurs partitions. Ces partitions permettent de distribuer les données et de paralléliser leur consommation.
+
+Les Brokers sont les serveurs Kafka qui stockent les partitions et mettent les événements à disposition des consommateurs.
+
+Enfin, nous avons les Consumers, qui sont les applications chargées de lire et de traiter les événements.
+
+Ces consommateurs peuvent être organisés en Consumer Groups.
+
+Un Consumer Group permet à plusieurs consommateurs de se répartir le travail sur les différentes partitions d’un topic.
+
+Un point important : si plusieurs applications appartiennent à des groupes différents, elles peuvent chacune consommer indépendamment les mêmes événements.
+
+C’est ce mécanisme qui permet notamment de diffuser une même information à plusieurs applications sans multiplier les appels directs entre elles.
+
+SLIDE 6 — POC Kafka : signature électronique
+
+Pour illustrer concrètement l’intérêt de Kafka, nous avons choisi un parcours autour de la signature électronique.
+
+Lorsqu’un document est signé sur Universign, celui-ci envoie un webhook vers notre API DocumentsManagement.
+
+Cette API reçoit la notification, effectue les contrôles nécessaires, notamment la validation du webhook, puis publie un événement dans Kafka.
+
+Une application métier consomme ensuite cet événement pour poursuivre son traitement.
+
+L’intérêt de cette architecture est de séparer la réception de la notification de son exploitation métier.
+
+L’application qui reçoit le webhook n’a donc pas besoin d’attendre que tous les traitements métier soient terminés.
+
+De plus, nous pouvons faire évoluer les applications consommatrices indépendamment du mécanisme de réception.
+
+C’est ce parcours que nous avons choisi pour expérimenter concrètement Kafka.
+
+SLIDE 7 — L’environnement technique du POC Kafka
+
+Passons maintenant à l’environnement technique utilisé pour réaliser ce POC.
+
+Nous avons mis en place un environnement Kafka dédié, avec les composants nécessaires pour permettre aux applications productrices et consommatrices de communiquer avec le cluster.
+
+Nous retrouvons notamment les brokers Kafka, qui assurent le stockage et la mise à disposition des événements, ainsi que les configurations nécessaires au fonctionnement du cluster.
+
+Nous avons également mis en place AKHQ, qui nous permet de visualiser et de suivre les échanges.
+
+L’objectif était de disposer d’un environnement permettant de tester le parcours de bout en bout, depuis la publication de l’événement jusqu’à sa consommation par l’application métier.
+
+SLIDE 8 — Kafka Ops (Liberty) : architecture de service
+
+Cette slide présente une vision plus globale de l’architecture opérationnelle de la plateforme Kafka mise à disposition.
+
+On retrouve plusieurs composants.
+
+D’abord, les applications et les utilisateurs qui interagissent avec la plateforme.
+
+Ensuite, la partie administration, avec notamment AKHQ, qui permet de visualiser et de gérer les topics et les groupes de consommateurs.
+
+Au centre, nous avons la plateforme Kafka, qui assure le stockage et la distribution des événements.
+
+Nous retrouvons également les composants de stockage persistant et les mécanismes de supervision.
+
+L’idée est de ne pas considérer Kafka simplement comme une bibliothèque intégrée à nos applications, mais comme une véritable infrastructure partagée.
+
+Cette infrastructure nécessite donc de l’administration, du suivi et des mécanismes de supervision pour garantir son bon fonctionnement.
+
+SLIDE 9 — Démonstration dans AKHQ
+
+Nous allons maintenant passer à la partie pratique.
+
+Nous allons utiliser AKHQ pour observer concrètement le fonctionnement de notre POC.
+
+Nous allons commencer par identifier le topic utilisé pour notre cas d’usage.
+
+Ensuite, nous allons déclencher la publication d’un événement depuis l’application productrice.
+
+Nous pourrons vérifier sa présence dans Kafka, puis observer le groupe de consommateurs chargé de le traiter.
+
+L’objectif est de suivre le parcours de l’événement depuis sa publication jusqu’à sa consommation.
+
+Nous pourrons également visualiser les informations disponibles sur les consommateurs et leur progression dans la lecture des événements.
+
+Cette démonstration permet de rendre concret le fonctionnement que nous venons de présenter.
+
+SLIDE 10 — Exploiter Kafka de manière maîtrisée
+
+Mettre en place Kafka ne suffit pas. Il faut également réfléchir à son exploitation.
+
+Nous allons aborder trois sujets principaux.
+
+Le premier concerne la gestion de la charge.
+
+Grâce aux partitions et aux Consumer Groups, nous pouvons répartir les traitements entre plusieurs consommateurs, en fonction de notre capacité de traitement.
+
+Il faut toutefois dimensionner correctement le nombre de partitions et de consommateurs pour éviter de créer une surcharge en aval, notamment au niveau des bases de données.
+
+Le deuxième sujet concerne la gestion des erreurs.
+
+Lorsqu’un événement ne peut pas être traité, nous devons prévoir des mécanismes de nouvelles tentatives, appelés retries.
+
+Si le traitement échoue toujours, nous pouvons isoler l’événement dans une Dead Letter Queue afin de ne pas bloquer le traitement des autres événements.
+
+Enfin, nous avons la question de la haute disponibilité.
+
+Kafka permet de répliquer les partitions entre plusieurs brokers afin de limiter les conséquences d’une panne.
+
+Il faut donc prévoir une architecture adaptée, avec une configuration de réplication et une supervision appropriées.
+
+L’objectif est de disposer d’une plateforme qui ne se limite pas à transporter des événements, mais qui puisse être exploitée de manière fiable.
+
+SLIDE 11 — Le coût dépend des ressources allouées
+
+Nous allons maintenant aborder un aspect important : le coût de l’infrastructure.
+
+Cette slide présente une estimation annuelle des ressources allouées aux différents environnements : DEV, BENCH et PROD.
+
+On constate que les ressources varient selon les besoins de chaque environnement, notamment en nombre de machines virtuelles, en CPU et en mémoire.
+
+Pour les trois environnements, nous avons une allocation totale de six machines virtuelles.
+
+Le coût annuel estimé présenté ici est de 3 466,62 euros.
+
+La production représente la plus grande partie de cette estimation, puisque c’est l’environnement qui nécessite le plus de ressources.
+
+Il faut garder à l’esprit que cette estimation dépend du dimensionnement retenu et qu’elle pourra évoluer en fonction des besoins réels de charge, de disponibilité et de stockage.
+
+L’objectif est donc également de prendre en compte le coût d’infrastructure dans la réflexion autour des futurs cas d’usage.
+
+SLIDE 12 — Le POC illustre la valeur de Kafka
+
+Ce POC nous a permis d’expérimenter Kafka sur un premier parcours concret, relativement simple et maîtrisé.
+
+Il nous a permis de valider plusieurs principes.
+
+Tout d’abord, le découplage des traitements : l’application qui reçoit le webhook peut publier un événement sans attendre l’exécution du traitement métier par l’application consommatrice.
+
+Ensuite, la diffusion des événements : Kafka permet à plusieurs applications de consommer une même information indépendamment.
+
+Enfin, le suivi du parcours : nous pouvons observer la publication et la consommation de l’événement.
+
+Ce premier POC nous donne donc une base pour évaluer d’autres cas d’usage, potentiellement plus larges, dans notre système d’information.
+
+SLIDE 13 — Des principes aux cas d’usage
+
+Maintenant que nous avons vu les principes techniques et le fonctionnement du POC, intéressons-nous aux cas d’usage métier.
+
+Nous avons identifié trois premiers scénarios.
+
+Le premier concerne la signature électronique, qui correspond au POC que nous venons de présenter.
+
+Le deuxième concerne les coordonnées client.
+
+Lorsqu’un client modifie ses coordonnées, plusieurs applications peuvent avoir besoin de recevoir cette information et de mettre à jour leurs propres données.
+
+Le troisième concerne les virements et les notifications.
+
+Lorsqu’un virement est confirmé, plusieurs traitements peuvent être déclenchés, notamment la notification du bénéficiaire.
+
+Dans ces trois situations, le principe reste le même : une application publie un événement et les applications concernées le consomment indépendamment.
+
+SLIDE 14 — Traitements asynchrones après la mise à jour de SAB
+
+Prenons maintenant l’exemple d’une mise à jour des coordonnées dans SAB.
+
+Une fois la modification effectuée, un événement est publié dans Kafka.
+
+Cet événement peut ensuite être consommé par plusieurs applications.
+
+Par exemple, une application peut mettre à jour ses propres données, une autre peut réaliser un traitement complémentaire et une troisième peut alimenter un système de reporting.
+
+L’intérêt est que ces traitements ne sont plus nécessairement exécutés dans le parcours synchrone initial.
+
+Chaque consommateur peut avancer à son propre rythme.
+
+Si une application est momentanément indisponible, les autres peuvent continuer leur traitement.
+
+L’application indisponible pourra ensuite reprendre sa consommation, à condition que les événements soient toujours disponibles dans Kafka.
+
+On obtient ainsi une meilleure indépendance entre les différents traitements.
+
+SLIDE 15 — Réception d’un virement instantané
+
+Prenons maintenant un autre exemple métier : la réception d’un virement instantané.
+
+Dans ce scénario, PAYCE confirme et crédite le virement dans SAB.
+
+Une fois cette opération confirmée, un événement est publié dans Kafka.
+
+Cet événement est ensuite consommé par le service de communication, qui déclenche la notification vers le bénéficiaire.
+
+Le point intéressant est que le traitement de notification est découplé du traitement principal du virement.
+
+PAYCE n’a donc pas besoin d’attendre que toute la chaîne de notification soit terminée pour poursuivre son propre parcours.
+
+Si le service de notification rencontre une indisponibilité, le virement reste confirmé et le traitement de notification peut être repris indépendamment.
+
+Cela permet de limiter les dépendances entre les applications et d’améliorer la résilience des traitements secondaires.
+
+SLIDE 16 — Kafka : une nouvelle façon de faire circuler les événements
+
+Pour conclure, ce POC nous a permis de mettre en pratique les principes de Kafka sur un premier parcours de notre système d’information.
+
+Nous avons pu expérimenter plusieurs aspects intéressants.
+
+Premièrement, le découplage des traitements : le producteur publie un événement sans attendre l’exécution de tous les traitements consommateurs.
+
+Deuxièmement, la diffusion des événements : plusieurs applications peuvent exploiter une même information indépendamment.
+
+Troisièmement, le suivi du parcours : nous pouvons observer la publication, la consommation et les éventuelles erreurs.
+
+L’objectif n’est pas de remplacer toutes nos communications existantes par Kafka, mais plutôt d’identifier les échanges pour lesquels l’architecture événementielle apporte une réelle valeur.
+
+Ce POC constitue une première étape pour poursuivre cette évaluation sur d’autres cas d’usage de notre système d’information.
+
+Merci pour votre attention. Nous pouvons maintenant échanger sur les questions et les éventuels cas d’usage à approfondir.
