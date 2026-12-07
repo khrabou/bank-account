@@ -1,0 +1,19 @@
+Prenons maintenant un autre cas d’usage : la notification du client à la suite d’un virement.
+
+L’objectif ici est de centraliser la gestion des notifications clients en utilisant Kafka comme point de convergence entre plusieurs parcours métier.
+
+Nous avons deux circuits différents en entrée.
+
+Le premier concerne les virements SCT. Dans ce cas, SAB publie directement l’événement dans Kafka.
+
+Le deuxième concerne les virements instantanés, ou IP. Ici, PAYCE transmet l’information à l’API Transferts, qui se charge ensuite de publier l’événement dans Kafka.
+
+À partir de là, les deux circuits rejoignent une chaîne commune.
+
+Le service Communications consomme les événements publiés dans Kafka, puis BCOM déclenche l’envoi de la notification au client.
+
+Le principal intérêt de cette architecture est de mutualiser la gestion des notifications, même si les événements proviennent de systèmes différents.
+
+On évite ainsi de multiplier les circuits de notification et on découple les systèmes producteurs du traitement de communication.
+
+Demain, si un nouveau système doit déclencher une notification client, il pourra potentiellement s’intégrer à ce mécanisme en publiant simplement un événement dans Kafka, sans avoir à connaître toute la chaîne de notification.
